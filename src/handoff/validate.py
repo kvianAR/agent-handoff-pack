@@ -23,12 +23,13 @@ def validate_pack(root: Path, pack: Pack) -> dict:
         elif after.state != "present":
             status = after.state
         changes.append({"path": name, "status": status})
-    foreign = bool(
+    incomplete_history = pack.snapshot.shallow or current.shallow
+    foreign = not incomplete_history and bool(
         pack.snapshot.roots
         and current.roots
         and not (set(pack.snapshot.roots) & set(current.roots))
     )
-    uncertain_identity = not pack.snapshot.roots or not current.roots
+    uncertain_identity = incomplete_history or not pack.snapshot.roots or not current.roots
     changed_paths = {item["path"] for item in changes}
     digest = snapshot_digest(current)
     stale_evidence = [

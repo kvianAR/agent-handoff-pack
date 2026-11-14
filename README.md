@@ -81,11 +81,17 @@ uv run ruff check src tests
 uv run ruff format --check src tests
 uv run pytest -q
 uv build
+uv run python examples/demo.py
 ```
 
 Tests exercise installed CLI commands, real MCP stdio communication, malformed AI output,
 HTTP failures, command timeout, history, drift, and redaction. Provider tests use a local HTTP
 fixture. A live model and individual coding-client sessions require separate configuration.
+
+The demo records a failing expired-session test, creates a briefing, changes the endpoint,
+checks that the previous claim became stale, records passing tests, refreshes the notes,
+and reads the approved pack through a real MCP client. Use `--keep /path/to/new/directory`
+to retain the generated sample repository and packs.
 
 Conversation history is supplied by explicit exports or notes. Redaction recognizes known
 patterns and needs human review before sharing. Excluded secret files fall outside drift

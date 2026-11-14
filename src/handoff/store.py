@@ -5,6 +5,8 @@ import tempfile
 from pathlib import Path
 from uuid import UUID
 
+from pydantic import ValidationError
+
 from handoff.models import Pack
 from handoff.redact import redact_data
 
@@ -37,7 +39,12 @@ def read_file(path: Path) -> Pack:
         content = handle.read(MAX_PACK_BYTES + 1)
     if len(content) > MAX_PACK_BYTES:
         raise ValueError("Pack exceeds the supported size limit.")
-    pack = Pack.model_validate(redact_data(Pack.model_validate_json(content).model_dump()))
+    try:
+        pack = Pack.model_validate(redact_data(Pack.model_validate_json(content).model_dump()))
+    except ValidationError:
+        raise ValueError(
+            "Invalid pack schema. Check the schema version and evidence links."
+        ) from None
     if path.stem != pack.id:
         raise ValueError("Pack ID does not match its filename.")
     return pack

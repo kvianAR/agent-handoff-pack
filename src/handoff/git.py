@@ -109,4 +109,5 @@ def capture(path: Path) -> Snapshot:
         ),
         diff=diff[:MAX_DIFF].decode("utf-8", errors="replace"),
         diff_truncated=len(diff) > MAX_DIFF,
+        shallow=git(root, "rev-parse", "--is-shallow-repository").stdout.strip() == b"true",
     )

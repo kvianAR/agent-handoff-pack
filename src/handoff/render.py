@@ -23,6 +23,13 @@ def markdown(pack: Pack) -> str:
         "",
         f"Branch `{pack.snapshot.branch}`, HEAD `{pack.snapshot.head or 'unborn'}`",
     ]
+    if pack.session and pack.session.code_references:
+        lines.extend(["", "## Code references", ""])
+        for reference in pack.session.code_references:
+            lines.append(
+                f"- `{reference.path}` symbol `{reference.symbol or '(file)'}` "
+                f"at `{reference.commit or 'captured working tree'}` (user-provided)"
+            )
     if pack.delta:
         lines.extend(
             [

@@ -4,6 +4,7 @@ import os
 import signal
 import subprocess
 import tempfile
+from contextlib import suppress
 from pathlib import Path
 from uuid import UUID, uuid4
 
@@ -33,9 +34,15 @@ def record(root: Path, argv: list[str], timeout: int = 60) -> Evidence:
         try:
             exit_code = process.wait(timeout=timeout)
         except subprocess.TimeoutExpired:
-            os.killpg(process.pid, signal.SIGKILL)
+            with suppress(ProcessLookupError):
+                os.killpg(process.pid, signal.SIGKILL)
             process.wait()
             exit_code = 124
+        except BaseException:
+            with suppress(ProcessLookupError):
+                os.killpg(process.pid, signal.SIGKILL)
+            process.wait()
+            raise
         output.seek(0)
         content = output.read(64_001)
     after = snapshot_digest(capture(root))

@@ -19,7 +19,7 @@ jobs:
         with:
           enable-cache: true
       - run: uv sync --locked --python ${{ matrix.python }}
-      - run: uv run ruff check src tests
-      - run: uv run ruff format --check src tests
+      - run: uv run ruff check src tests examples/demo.py
+      - run: uv run ruff format --check src tests examples/demo.py
       - run: uv run pytest -q
       - run: uv build

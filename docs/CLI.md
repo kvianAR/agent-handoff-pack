@@ -18,6 +18,8 @@ handoff show --repo /path/to/repo --format json
 
 `examples/session.json` shows the portable session input. Export conversations explicitly,
 or write the important notes manually. Session statements retain user-provided confidence.
+Optional `code_references` entries provide `path`, `symbol`, and `commit` fields. They are
+user-provided anchors. Path membership is checked, while symbol semantics require code review.
 Recorded command claims describe the observed exit code. A zero exit code alone cannot
 establish that a feature works. Command output is capped at 64 KB, combined stdout/stderr,
 with a configurable timeout from 1 to 600 seconds. Timeout returns recorded exit code 124.

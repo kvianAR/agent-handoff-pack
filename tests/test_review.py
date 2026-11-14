@@ -37,3 +37,23 @@ def test_review_screen_shows_observation_and_strips_terminal_controls(repo):
     assert "Exit code 1" in screen
     assert "stale_evidence_ids" in screen
     assert "\x1b" not in screen and "\x07" not in screen
+
+
+def test_interactive_review_cancels_without_creating_revision(repo, monkeypatch, capsys):
+    import io
+
+    from handoff.cli import execute, parser
+    from handoff.store import list_packs
+
+    pack = create_pack(repo, "Goal")
+    save(repo, pack)
+
+    class Terminal(io.StringIO):
+        def isatty(self):
+            return True
+
+    monkeypatch.setattr("sys.stdin", Terminal("cancel\n"))
+    args = parser().parse_args(["review", "--interactive", "--repo", str(repo)])
+    assert execute(args) == 0
+    assert len(list_packs(repo)) == 1
+    assert "Current evidence freshness" in capsys.readouterr().out

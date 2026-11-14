@@ -3,7 +3,7 @@
 from datetime import UTC, datetime
 from pathlib import PurePosixPath
 from typing import Literal
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -40,6 +40,7 @@ class Snapshot(Model):
     diff: str = ""
     diff_truncated: bool = False
     captured_at: str = Field(default_factory=now)
+    shallow: bool = False
 
 
 class Evidence(Model):
@@ -61,6 +62,17 @@ class Decision(Model):
     alternatives: list[str] = Field(default_factory=list)
 
 
+class CodeReference(Model):
+    path: str
+    symbol: str = ""
+    commit: str | None = None
+
+    @field_validator("path")
+    @classmethod
+    def safe_path(cls, value: str) -> str:
+        return FileState(path=value).path
+
+
 class SessionInput(Model):
     completed: list[str] = Field(default_factory=list)
     observations: list[str] = Field(default_factory=list)
@@ -68,6 +80,7 @@ class SessionInput(Model):
     pending: list[str] = Field(default_factory=list)
     references: list[str] = Field(default_factory=list)
     transcript: str = Field(default="", max_length=100_000)
+    code_references: list[CodeReference] = Field(default_factory=list)
 
     @field_validator("references")
     @classmethod
@@ -109,6 +122,11 @@ class Pack(Model):
     reviewed_at: str | None = None
     session: SessionInput | None = None
     delta: RefreshInfo | None = None
+
+    @field_validator("id", "parent_id")
+    @classmethod
+    def canonical_id(cls, value: str | None) -> str | None:
+        return str(UUID(value)) if value is not None else None
 
     @model_validator(mode="after")
     def check_links(self) -> "Pack":
