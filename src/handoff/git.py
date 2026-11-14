@@ -1,0 +1,79 @@
+"""Read repository evidence without invoking shell commands or Git filters."""
+
+import hashlib
+import subprocess
+from pathlib import Path
+
+from handoff.models import FileState, Snapshot
+
+MAX_DIFF = 256_000
+MAX_FILES = 20_000
+
+
+def git(root: Path, *args: str, check: bool = True) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        ["git", "-C", str(root), *args], capture_output=True, check=check, timeout=30
+    )
+
+
+def repository(path: Path) -> Path:
+    result = git(path.resolve(), "rev-parse", "--show-toplevel", check=False)
+    if result.returncode:
+        raise ValueError("Select a Git repository with --repo.")
+    return Path(result.stdout.decode().strip()).resolve()
+
+
+def excluded(path: str) -> bool:
+    parts = Path(path).parts
+    return ".handoff" in parts or ".git" in parts
+
+
+def file_state(root: Path, name: str) -> FileState:
+    path = root / name
+    # Inspect every component to avoid reading through a directory symlink.
+    current = root
+    for part in Path(name).parts:
+        current /= part
+        if current.is_symlink():
+            return FileState(path=name, state="symlink")
+    if not path.exists():
+        return FileState(path=name, state="deleted")
+    if not path.is_file():
+        return FileState(path=name, state="unreadable")
+    try:
+        digest = hashlib.sha256()
+        with path.open("rb") as handle:
+            for block in iter(lambda: handle.read(65536), b""):
+                digest.update(block)
+        return FileState(path=name, sha256=digest.hexdigest())
+    except OSError:
+        return FileState(path=name, state="unreadable")
+
+
+def capture(path: Path) -> Snapshot:
+    root = repository(path)
+    head_result = git(root, "rev-parse", "--verify", "HEAD", check=False)
+    head = head_result.stdout.decode().strip() if head_result.returncode == 0 else None
+    branch = git(root, "symbolic-ref", "--short", "-q", "HEAD", check=False)
+    names = git(root, "ls-files", "-z", "--cached", "--others", "--exclude-standard")
+    paths = sorted({name.decode("utf-8") for name in names.stdout.split(b"\0") if name})
+    paths = [name for name in paths if not excluded(name)]
+    if len(paths) > MAX_FILES:
+        raise ValueError(f"Repository exceeds {MAX_FILES} files. Narrow the repository first.")
+    diff_args = ["diff", "--no-ext-diff", "--no-textconv"]
+    if head:
+        diff_args.append("HEAD")
+    diff_args.extend(["--", ".", ":(exclude).handoff/**"])
+    diff = git(root, *diff_args).stdout
+    roots = git(root, "rev-list", "--max-parents=0", "HEAD").stdout.decode().split() if head else []
+    return Snapshot(
+        head=head,
+        branch=branch.stdout.decode().strip() or "(detached)",
+        roots=roots,
+        files=[file_state(root, name) for name in paths],
+        status=git(root, "status", "--short", "--untracked-files=all").stdout.decode(
+            "utf-8", errors="replace"
+        ),
+        diff=diff[:MAX_DIFF].decode("utf-8", errors="replace"),
+        diff_truncated=len(diff) > MAX_DIFF,
+    )
