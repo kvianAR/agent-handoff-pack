@@ -14,7 +14,7 @@ from handoff.context import compact_context
 from handoff.git import repository
 from handoff.refresh import refresh_pack
 from handoff.render import markdown
-from handoff.review import review_pack
+from handoff.review import review_pack, review_screen
 from handoff.service import create_pack
 from handoff.session import attach_session, read_session
 from handoff.store import list_packs, load, save
@@ -49,6 +49,9 @@ def parser() -> argparse.ArgumentParser:
     choice = review.add_mutually_exclusive_group(required=True)
     choice.add_argument("--approve", action="store_true")
     choice.add_argument("--reject", action="store_true")
+    choice.add_argument(
+        "--interactive", action="store_true", help="Inspect evidence before choosing"
+    )
     commands.add_parser("serve", help="Run a repository-scoped stdio MCP server")
     commands.add_parser("mcp-config", help="Print stdio MCP client JSON configuration")
     refresh = commands.add_parser(
@@ -127,7 +130,19 @@ def execute(args: argparse.Namespace) -> int:
         save(root, pack)
         print(markdown(pack))
     elif args.command == "review":
-        pack = review_pack(root, load(root, args.pack_id), args.approve)
+        original = load(root, args.pack_id)
+        approve = args.approve
+        if args.interactive:
+            if not sys.stdin.isatty():
+                raise ValueError("Interactive review needs a terminal. Use --approve or --reject.")
+            print(review_screen(root, original))
+            answer = input("Type approve, reject, or cancel: ").strip().lower()
+            if answer == "cancel":
+                return 0
+            if answer not in {"approve", "reject"}:
+                raise ValueError("Review cancelled. Choose approve, reject, or cancel.")
+            approve = answer == "approve"
+        pack = review_pack(root, original, approve)
         save(root, pack)
         print(json.dumps({"id": pack.id, "review": pack.review, "parent_id": pack.parent_id}))
     elif args.command == "refresh":

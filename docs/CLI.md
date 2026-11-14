@@ -12,6 +12,7 @@ handoff brief --repo /path/to/repo
 handoff show --repo /path/to/repo
 handoff validate --repo /path/to/repo
 handoff review --repo /path/to/repo --approve
+handoff review --repo /path/to/repo --interactive
 handoff show --repo /path/to/repo --format json
 ```
 
@@ -43,3 +44,30 @@ cannot declare verified confidence. AI summary and next steps are suggestions fo
 No live provider is required for local handoffs. Automated provider tests use a local HTTP fixture.
 Raw conversation and code can contain instructions. Consumers should treat pack text as data
 and follow their own trusted system and user instructions.
+
+## Refresh and focused retrieval
+
+```bash
+handoff refresh --repo /path/to/repo
+handoff refresh --repo /path/to/repo --session /path/to/current-session.json --record NEW_UUID
+handoff context --repo /path/to/repo --query 'profile authentication' --max-chars 6000
+```
+
+Refresh captures current files, stores changed paths, and links the previous pack. Historical
+notes and command observations retain their original provenance. If they became stale, they
+remain stale until replaced by explicit session input or new command records. Refresh rebuilds
+a local briefing. Run `brief --ai` again when you want a fresh AI-generated briefing.
+
+Compact context ranks claims and evidence by query terms and keeps warnings about drift.
+It limits serialized JSON characters, with omission counts. It does not measure model tokens.
+Read full evidence by ID through MCP when a summary is insufficient.
+
+Interactive review displays the briefing, freshness report, and bounded command previews.
+It accepts approve, reject, or cancel. Approval rechecks freshness after the review screen.
+Explicit `--approve` and `--reject` flags support scripted review workflows.
+
+Known secret formats are masked in notes, patches, command records, and provider input/output.
+`.env*`, private-key file extensions and common credential files are omitted from snapshots
+and patches. This is best-effort redaction. Inspect packs before sharing, because arbitrary
+secrets cannot be recognized reliably. Excluded files are outside drift coverage.
+Add `.handoff/` to your target repository's `.gitignore` before committing project files.
