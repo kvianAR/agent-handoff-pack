@@ -12,6 +12,7 @@ from handoff.briefing import brief_pack
 from handoff.commands import read_record, record
 from handoff.git import repository
 from handoff.render import markdown
+from handoff.review import review_pack
 from handoff.service import create_pack
 from handoff.session import attach_session, read_session
 from handoff.store import list_packs, load, save
@@ -41,6 +42,11 @@ def parser() -> argparse.ArgumentParser:
     brief.add_argument(
         "--ai", action="store_true", help="Send pack evidence to configured AI provider"
     )
+    review = commands.add_parser("review", help="Approve or reject a pack revision")
+    review.add_argument("pack_id", nargs="?", default="latest")
+    choice = review.add_mutually_exclusive_group(required=True)
+    choice.add_argument("--approve", action="store_true")
+    choice.add_argument("--reject", action="store_true")
     for command in commands.choices.values():
         command.add_argument("--repo", type=Path, default=Path.cwd())
     return result
@@ -82,6 +88,10 @@ def execute(args: argparse.Namespace) -> int:
         pack = ai_briefing(original) if args.ai else brief_pack(original)
         save(root, pack)
         print(markdown(pack))
+    elif args.command == "review":
+        pack = review_pack(root, load(root, args.pack_id), args.approve)
+        save(root, pack)
+        print(json.dumps({"id": pack.id, "review": pack.review, "parent_id": pack.parent_id}))
     return 0
 
 
