@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from handoff.git import capture
+from handoff.git import capture, snapshot_digest
 from handoff.models import Pack
 
 
@@ -35,7 +35,10 @@ def validate_pack(root: Path, pack: Pack) -> dict:
         for item in pack.evidence
         if foreign
         or bool(set(item.paths) & changed_paths)
-        or (item.kind == "command" and bool(changes))
+        or (
+            item.kind == "command"
+            and (item.workspace_changed or item.repository_digest != snapshot_digest(current))
+        )
     ]
     claims = []
     if pack.briefing:

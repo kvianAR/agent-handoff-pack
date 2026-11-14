@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 from handoff import __version__
+from handoff.commands import read_record, record
 from handoff.git import repository
 from handoff.render import markdown
 from handoff.service import create_pack
@@ -23,12 +24,16 @@ def parser() -> argparse.ArgumentParser:
     create.add_argument("--goal", required=True)
     create.add_argument("--accept", action="append", default=[])
     create.add_argument("--session", type=Path, help="Structured session JSON export")
+    create.add_argument("--record", action="append", default=[], help="Recorded command UUID")
     show = commands.add_parser("show", help="Read a saved pack")
     show.add_argument("pack_id", nargs="?", default="latest")
     show.add_argument("--format", choices=["json", "markdown"], default="markdown")
     commands.add_parser("list", help="List saved packs")
     validate = commands.add_parser("validate", help="Flag repository drift")
     validate.add_argument("pack_id", nargs="?", default="latest")
+    run = commands.add_parser("record", help="Explicitly run and record a command")
+    run.add_argument("--timeout", type=int, default=60)
+    run.add_argument("argv", nargs=argparse.REMAINDER, help="Use -- before command arguments")
     for command in commands.choices.values():
         command.add_argument("--repo", type=Path, default=Path.cwd())
     return result
@@ -40,6 +45,7 @@ def execute(args: argparse.Namespace) -> int:
         pack = create_pack(root, args.goal, args.accept)
         if args.session:
             pack = attach_session(pack, read_session(args.session))
+        pack.evidence.extend(read_record(root, record_id) for record_id in args.record)
         path = save(root, pack)
         print(json.dumps({"id": pack.id, "path": str(path)}))
     elif args.command == "show":
@@ -59,6 +65,11 @@ def execute(args: argparse.Namespace) -> int:
         report = validate_pack(root, load(root, args.pack_id))
         print(json.dumps(report, indent=2))
         return 1 if report["stale"] else 0
+    elif args.command == "record":
+        argv = args.argv[1:] if args.argv[:1] == ["--"] else args.argv
+        evidence = record(root, argv, args.timeout)
+        print(evidence.model_dump_json(indent=2))
+        return 0 if evidence.exit_code == 0 else 1
     return 0
 
 

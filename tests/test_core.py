@@ -27,6 +27,7 @@ def test_pack_detects_changed_deleted_and_new_files(repo):
 def test_cli_round_trip_and_stale_exit_code(repo):
     result = subprocess.run(
         ["handoff", "create", "--repo", str(repo), "--goal", "Fix expiry"],
+        check=False,
         capture_output=True,
         text=True,
     )

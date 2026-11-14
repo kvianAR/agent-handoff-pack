@@ -1,6 +1,7 @@
 """Read repository evidence without invoking shell commands or Git filters."""
 
 import hashlib
+import json
 import subprocess
 from pathlib import Path
 
@@ -8,6 +9,11 @@ from handoff.models import FileState, Snapshot
 
 MAX_DIFF = 256_000
 MAX_FILES = 20_000
+
+
+def snapshot_digest(snapshot: Snapshot) -> str:
+    data = {"head": snapshot.head, "files": [f.model_dump() for f in snapshot.files]}
+    return hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
 
 
 def git(root: Path, *args: str, check: bool = True) -> subprocess.CompletedProcess:

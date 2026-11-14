@@ -65,6 +65,12 @@ def save(root: Path, pack: Pack, *, replace: bool = False) -> Path:
     if len(data) > MAX_PACK_BYTES:
         raise ValueError("Pack exceeds the supported size limit.")
     target = pack_path(root, pack.id)
+    publish(target, data, replace=replace)
+    return target
+
+
+def publish(target: Path, data: bytes, *, replace: bool = False) -> None:
+    """Publish a complete local artifact with restrictive file permissions."""
     descriptor, temporary = tempfile.mkstemp(dir=target.parent, prefix=".pack-", suffix=".tmp")
     try:
         with os.fdopen(descriptor, "wb") as handle:
@@ -77,4 +83,3 @@ def save(root: Path, pack: Pack, *, replace: bool = False) -> Path:
             os.link(temporary, target)
     finally:
         Path(temporary).unlink(missing_ok=True)
-    return target
