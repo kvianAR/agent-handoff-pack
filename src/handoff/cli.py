@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 from handoff import __version__
+from handoff.ai import ai_briefing
 from handoff.briefing import brief_pack
 from handoff.commands import read_record, record
 from handoff.git import repository
@@ -37,6 +38,9 @@ def parser() -> argparse.ArgumentParser:
     run.add_argument("argv", nargs=argparse.REMAINDER, help="Use -- before command arguments")
     brief = commands.add_parser("brief", help="Create an evidence-linked briefing revision")
     brief.add_argument("pack_id", nargs="?", default="latest")
+    brief.add_argument(
+        "--ai", action="store_true", help="Send pack evidence to configured AI provider"
+    )
     for command in commands.choices.values():
         command.add_argument("--repo", type=Path, default=Path.cwd())
     return result
@@ -74,7 +78,8 @@ def execute(args: argparse.Namespace) -> int:
         print(evidence.model_dump_json(indent=2))
         return 0 if evidence.exit_code == 0 else 1
     elif args.command == "brief":
-        pack = brief_pack(load(root, args.pack_id))
+        original = load(root, args.pack_id)
+        pack = ai_briefing(original) if args.ai else brief_pack(original)
         save(root, pack)
         print(markdown(pack))
     return 0
