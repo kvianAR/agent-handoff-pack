@@ -20,3 +20,24 @@ and inspect stale claims. Review approval records a human decision at a point in
 
 The server never executes commands, calls an AI provider, updates reviews or edits source files.
 Consumers should fetch a specific pack ID after discovery to keep a consistent revision.
+
+## Client configuration
+
+Run the following from this installed project environment.
+
+```bash
+uv run handoff mcp-config --repo /absolute/path/to/target-repository
+```
+
+It prints a `mcpServers` JSON object for clients that support this configuration shape,
+including Claude Code project MCP configuration. Review the output and add it to the
+client's configuration. The generated command uses the absolute Python executable from
+the installed environment, so the client does not depend on its interactive shell PATH.
+Keep the virtual environment in place while the client uses it.
+
+For clients with another configuration format, use the same command and argument array
+in their MCP server settings. This command only prints configuration. It does not edit
+client settings, start background services, or read other sessions' private history.
+
+Ask the receiving agent to list handoffs, read the chosen pack ID, validate it, and inspect
+relevant evidence. After changing files, validate again before relying on old observations.

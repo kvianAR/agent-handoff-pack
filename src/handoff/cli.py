@@ -48,6 +48,7 @@ def parser() -> argparse.ArgumentParser:
     choice.add_argument("--approve", action="store_true")
     choice.add_argument("--reject", action="store_true")
     commands.add_parser("serve", help="Run a repository-scoped stdio MCP server")
+    commands.add_parser("mcp-config", help="Print stdio MCP client JSON configuration")
     for command in commands.choices.values():
         command.add_argument("--repo", type=Path, default=Path.cwd())
     return result
@@ -59,6 +60,21 @@ def execute(args: argparse.Namespace) -> int:
         from handoff.mcp_server import serve
 
         serve(root)
+        return 0
+    if args.command == "mcp-config":
+        print(
+            json.dumps(
+                {
+                    "mcpServers": {
+                        "agent-handoff-pack": {
+                            "command": sys.executable,
+                            "args": ["-m", "handoff.cli", "serve", "--repo", str(root)],
+                        }
+                    }
+                },
+                indent=2,
+            )
+        )
         return 0
     if args.command == "create":
         pack = create_pack(root, args.goal, args.accept)
