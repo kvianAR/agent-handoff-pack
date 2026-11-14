@@ -47,6 +47,7 @@ def parser() -> argparse.ArgumentParser:
     choice = review.add_mutually_exclusive_group(required=True)
     choice.add_argument("--approve", action="store_true")
     choice.add_argument("--reject", action="store_true")
+    commands.add_parser("serve", help="Run a repository-scoped stdio MCP server")
     for command in commands.choices.values():
         command.add_argument("--repo", type=Path, default=Path.cwd())
     return result
@@ -54,6 +55,11 @@ def parser() -> argparse.ArgumentParser:
 
 def execute(args: argparse.Namespace) -> int:
     root = repository(args.repo)
+    if args.command == "serve":
+        from handoff.mcp_server import serve
+
+        serve(root)
+        return 0
     if args.command == "create":
         pack = create_pack(root, args.goal, args.accept)
         if args.session:
