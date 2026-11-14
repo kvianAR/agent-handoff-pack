@@ -9,6 +9,7 @@ from uuid import UUID, uuid4
 
 from handoff.git import capture, snapshot_digest
 from handoff.models import Evidence
+from handoff.redact import redact_data
 from handoff.store import MAX_PACK_BYTES, pack_directory, publish
 
 
@@ -51,6 +52,7 @@ def record(root: Path, argv: list[str], timeout: int = 60) -> Evidence:
         repository_digest=before,
         workspace_changed=before != after,
     )
+    evidence = Evidence.model_validate(redact_data(evidence.model_dump()))
     publish(directory(root) / f"{evidence.id}.json", evidence.model_dump_json(indent=2).encode())
     return evidence
 
@@ -63,7 +65,9 @@ def read_record(root: Path, record_id: str) -> Evidence:
         content = handle.read(MAX_PACK_BYTES + 1)
     if len(content) > MAX_PACK_BYTES:
         raise ValueError("Command record exceeds supported size.")
-    evidence = Evidence.model_validate_json(content)
+    evidence = Evidence.model_validate(
+        redact_data(Evidence.model_validate_json(content).model_dump())
+    )
     if evidence.id != str(UUID(record_id)) or evidence.kind != "command":
         raise ValueError("Command record identity mismatch.")
     return evidence

@@ -31,7 +31,15 @@ def repository(path: Path) -> Path:
 
 def excluded(path: str) -> bool:
     parts = Path(path).parts
-    return ".handoff" in parts or ".git" in parts
+    name = Path(path).name.lower()
+    return (
+        ".handoff" in parts
+        or ".git" in parts
+        or name == ".env"
+        or name.startswith(".env.")
+        or name.endswith((".pem", ".key", ".p12", ".pfx"))
+        or name in {"credentials.json", "credentials", ".netrc", ".npmrc", ".pypirc"}
+    )
 
 
 def file_state(root: Path, name: str) -> FileState:
@@ -70,6 +78,13 @@ def capture(path: Path) -> Snapshot:
     if head:
         diff_args.append("HEAD")
     diff_args.extend(["--", ".", ":(exclude).handoff/**"])
+    # Exclude sensitive tracked paths even if they were committed earlier.
+    tracked = git(root, "ls-files", "-z").stdout.split(b"\0")
+    diff_args.extend(
+        f":(literal,exclude){name.decode('utf-8')}"
+        for name in tracked
+        if name and excluded(name.decode("utf-8"))
+    )
     diff = git(root, *diff_args).stdout
     roots = git(root, "rev-list", "--max-parents=0", "HEAD").stdout.decode().split() if head else []
     return Snapshot(

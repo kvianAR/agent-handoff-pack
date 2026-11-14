@@ -6,6 +6,7 @@ from pathlib import Path
 from uuid import UUID
 
 from handoff.models import Pack
+from handoff.redact import redact_data
 
 MAX_PACK_BYTES = 8_000_000
 
@@ -35,7 +36,7 @@ def read_file(path: Path) -> Pack:
         content = handle.read(MAX_PACK_BYTES + 1)
     if len(content) > MAX_PACK_BYTES:
         raise ValueError("Pack exceeds the supported size limit.")
-    pack = Pack.model_validate_json(content)
+    pack = Pack.model_validate(redact_data(Pack.model_validate_json(content).model_dump()))
     if path.stem != pack.id:
         raise ValueError("Pack ID does not match its filename.")
     return pack
@@ -60,7 +61,7 @@ def load(root: Path, pack_id: str = "latest") -> Pack:
 
 
 def save(root: Path, pack: Pack, *, replace: bool = False) -> Path:
-    validated = Pack.model_validate_json(pack.model_dump_json())
+    validated = Pack.model_validate(redact_data(pack.model_dump()))
     data = validated.model_dump_json(indent=2).encode()
     if len(data) > MAX_PACK_BYTES:
         raise ValueError("Pack exceeds the supported size limit.")
