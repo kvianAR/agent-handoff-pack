@@ -9,7 +9,8 @@ SECRET_KEY = re.compile(
 PATTERNS = [
     (
         re.compile(
-            r"-----BEGIN (?:[A-Z ]*PRIVATE KEY)-----.*?-----END (?:[A-Z ]*PRIVATE KEY)-----", re.DOTALL
+            r"-----BEGIN (?:[A-Z ]*PRIVATE KEY)-----.*?-----END (?:[A-Z ]*PRIVATE KEY)-----",
+            re.DOTALL,
         ),
         "[REDACTED PRIVATE KEY]",
     ),

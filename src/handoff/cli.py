@@ -11,6 +11,7 @@ from handoff.ai import ai_briefing
 from handoff.briefing import brief_pack
 from handoff.commands import read_record, record
 from handoff.git import repository
+from handoff.refresh import refresh_pack
 from handoff.render import markdown
 from handoff.review import review_pack
 from handoff.service import create_pack
@@ -49,6 +50,14 @@ def parser() -> argparse.ArgumentParser:
     choice.add_argument("--reject", action="store_true")
     commands.add_parser("serve", help="Run a repository-scoped stdio MCP server")
     commands.add_parser("mcp-config", help="Print stdio MCP client JSON configuration")
+    refresh = commands.add_parser(
+        "refresh", help="Capture a new revision with an incremental delta"
+    )
+    refresh.add_argument("pack_id", nargs="?", default="latest")
+    refresh.add_argument(
+        "--session", type=Path, help="Replace historical notes with current session JSON"
+    )
+    refresh.add_argument("--record", action="append", help="Replace historical command records")
     for command in commands.choices.values():
         command.add_argument("--repo", type=Path, default=Path.cwd())
     return result
@@ -114,6 +123,12 @@ def execute(args: argparse.Namespace) -> int:
         pack = review_pack(root, load(root, args.pack_id), args.approve)
         save(root, pack)
         print(json.dumps({"id": pack.id, "review": pack.review, "parent_id": pack.parent_id}))
+    elif args.command == "refresh":
+        session = read_session(args.session) if args.session else None
+        records = [read_record(root, value) for value in args.record] if args.record else None
+        pack = refresh_pack(root, load(root, args.pack_id), session, records)
+        save(root, pack)
+        print(markdown(pack))
     return 0
 
 

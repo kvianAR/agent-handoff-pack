@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+from handoff.git import snapshot_digest
 from handoff.models import Evidence, Pack, SessionInput
 
 
@@ -22,6 +23,7 @@ def attach_session(pack: Pack, session: SessionInput) -> Pack:
             summary="Explicit session notes or conversation export",
             paths=session.references,
             output=session.model_dump_json(),
+            repository_digest=snapshot_digest(pack.snapshot),
         )
     )
     known_paths = {file.path for file in pack.snapshot.files}

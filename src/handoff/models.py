@@ -89,6 +89,11 @@ class Briefing(Model):
     source: Literal["local", "ai"] = "local"
 
 
+class RefreshInfo(Model):
+    previous_head: str | None
+    changed_paths: list[str] = Field(default_factory=list)
+
+
 class Pack(Model):
     schema_version: Literal[1] = 1
     id: str = Field(default_factory=lambda: str(uuid4()))
@@ -102,6 +107,7 @@ class Pack(Model):
     review: Literal["draft", "approved", "rejected"] = "draft"
     reviewed_at: str | None = None
     session: SessionInput | None = None
+    delta: RefreshInfo | None = None
 
     @model_validator(mode="after")
     def check_links(self) -> "Pack":

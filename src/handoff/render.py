@@ -23,6 +23,16 @@ def markdown(pack: Pack) -> str:
         "",
         f"Branch `{pack.snapshot.branch}`, HEAD `{pack.snapshot.head or 'unborn'}`",
     ]
+    if pack.delta:
+        lines.extend(
+            [
+                "",
+                "## Changes since previous pack",
+                "",
+                f"Parent `{pack.parent_id}`",
+                *[f"- `{path}`" for path in pack.delta.changed_paths],
+            ]
+        )
     if pack.briefing:
         lines.extend(["", "## Briefing", "", pack.briefing.summary])
         for claim in pack.briefing.claims:

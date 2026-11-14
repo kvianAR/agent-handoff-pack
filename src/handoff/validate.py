@@ -30,15 +30,14 @@ def validate_pack(root: Path, pack: Pack) -> dict:
     )
     uncertain_identity = not pack.snapshot.roots or not current.roots
     changed_paths = {item["path"] for item in changes}
+    digest = snapshot_digest(current)
     stale_evidence = [
         item.id
         for item in pack.evidence
         if foreign
         or bool(set(item.paths) & changed_paths)
-        or (
-            item.kind == "command"
-            and (item.workspace_changed or item.repository_digest != snapshot_digest(current))
-        )
+        or (item.repository_digest is not None and item.repository_digest != digest)
+        or (item.kind == "command" and (item.workspace_changed or item.repository_digest is None))
     ]
     claims = []
     if pack.briefing:
@@ -48,7 +47,7 @@ def validate_pack(root: Path, pack: Pack) -> dict:
         ]
     return {
         "pack_id": pack.id,
-        "stale": bool(changes) or foreign,
+        "stale": bool(changes) or foreign or bool(stale_evidence),
         "foreign_repository": foreign,
         "identity_uncertain": uncertain_identity,
         "head_changed": pack.snapshot.head != current.head,
