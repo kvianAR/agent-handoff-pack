@@ -17,6 +17,7 @@ def test_mcp_tools_are_scoped_read_only_and_flag_drift(repo):
             "get_handoff",
             "validate_handoff",
             "get_evidence",
+            "get_context",
         }
         assert all(t.annotations.readOnlyHint for t in tools)
         # SDK returns both text and structured content for dictionary tools.

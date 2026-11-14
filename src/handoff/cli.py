@@ -10,6 +10,7 @@ from handoff import __version__
 from handoff.ai import ai_briefing
 from handoff.briefing import brief_pack
 from handoff.commands import read_record, record
+from handoff.context import compact_context
 from handoff.git import repository
 from handoff.refresh import refresh_pack
 from handoff.render import markdown
@@ -58,6 +59,12 @@ def parser() -> argparse.ArgumentParser:
         "--session", type=Path, help="Replace historical notes with current session JSON"
     )
     refresh.add_argument("--record", action="append", help="Replace historical command records")
+    context = commands.add_parser(
+        "context", help="Read task-relevant context within a character budget"
+    )
+    context.add_argument("pack_id", nargs="?", default="latest")
+    context.add_argument("--query", default="")
+    context.add_argument("--max-chars", type=int, default=12_000)
     for command in commands.choices.values():
         command.add_argument("--repo", type=Path, default=Path.cwd())
     return result
@@ -129,6 +136,9 @@ def execute(args: argparse.Namespace) -> int:
         pack = refresh_pack(root, load(root, args.pack_id), session, records)
         save(root, pack)
         print(markdown(pack))
+    elif args.command == "context":
+        result = compact_context(root, load(root, args.pack_id), args.query, args.max_chars)
+        print(json.dumps(result, ensure_ascii=False))
     return 0
 
 

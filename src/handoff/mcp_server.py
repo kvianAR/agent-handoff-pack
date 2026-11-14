@@ -7,6 +7,7 @@ from typing import Any
 from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
 
+from handoff.context import compact_context
 from handoff.git import repository
 from handoff.render import markdown
 from handoff.store import list_packs, load
@@ -77,6 +78,15 @@ def create_server(path: Path) -> FastMCP:
             "evidence": item.model_dump(),
             "stale": evidence_id in report["stale_evidence_ids"],
         }
+
+    @server.tool(annotations=READ_ONLY, structured_output=True)
+    def get_context(
+        pack_id: str = "latest",
+        query: str = "",
+        max_chars: int = 12_000,
+    ) -> dict[str, Any]:
+        """Get relevant claims and evidence summaries within a JSON character budget."""
+        return compact_context(root, load(root, pack_id), query, max_chars)
 
     @server.resource("handoff://{pack_id}/briefing", mime_type="text/markdown")
     def briefing_resource(pack_id: str) -> str:
