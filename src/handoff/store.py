@@ -45,7 +45,8 @@ def list_packs(root: Path) -> list[Pack]:
     folder = pack_directory(root)
     return sorted(
         [read_file(pack_path(root, path.stem)) for path in folder.glob("*.json")],
-        key=lambda pack: (pack.created_at, pack.id), reverse=True,
+        key=lambda pack: (pack.created_at, pack.id),
+        reverse=True,
     )
 
 

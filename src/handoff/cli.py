@@ -11,6 +11,7 @@ from handoff.git import repository
 from handoff.render import markdown
 from handoff.service import create_pack
 from handoff.store import list_packs, load, save
+from handoff.validate import validate_pack
 
 
 def parser() -> argparse.ArgumentParser:
@@ -24,6 +25,8 @@ def parser() -> argparse.ArgumentParser:
     show.add_argument("pack_id", nargs="?", default="latest")
     show.add_argument("--format", choices=["json", "markdown"], default="markdown")
     commands.add_parser("list", help="List saved packs")
+    validate = commands.add_parser("validate", help="Flag repository drift")
+    validate.add_argument("pack_id", nargs="?", default="latest")
     for command in commands.choices.values():
         command.add_argument("--repo", type=Path, default=Path.cwd())
     return result
@@ -39,10 +42,19 @@ def execute(args: argparse.Namespace) -> int:
         pack = load(root, args.pack_id)
         print(pack.model_dump_json(indent=2) if args.format == "json" else markdown(pack))
     elif args.command == "list":
-        print(json.dumps([
-            {"id": p.id, "goal": p.goal, "created_at": p.created_at, "review": p.review}
-            for p in list_packs(root)
-        ], indent=2))
+        print(
+            json.dumps(
+                [
+                    {"id": p.id, "goal": p.goal, "created_at": p.created_at, "review": p.review}
+                    for p in list_packs(root)
+                ],
+                indent=2,
+            )
+        )
+    elif args.command == "validate":
+        report = validate_pack(root, load(root, args.pack_id))
+        print(json.dumps(report, indent=2))
+        return 1 if report["stale"] else 0
     return 0
 
 
