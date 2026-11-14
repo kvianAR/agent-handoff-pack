@@ -11,12 +11,13 @@ from handoff.redact import redact_data
 MAX_PACK_BYTES = 8_000_000
 
 
-def pack_directory(root: Path) -> Path:
+def pack_directory(root: Path, *, create: bool = False) -> Path:
     folder = root / ".handoff" / "packs"
     for candidate in (root / ".handoff", folder):
         if candidate.is_symlink():
             raise ValueError("Handoff storage must not be a symbolic link.")
-    folder.mkdir(parents=True, exist_ok=True)
+    if create:
+        folder.mkdir(parents=True, exist_ok=True)
     return folder
 
 
@@ -65,6 +66,7 @@ def save(root: Path, pack: Pack, *, replace: bool = False) -> Path:
     data = validated.model_dump_json(indent=2).encode()
     if len(data) > MAX_PACK_BYTES:
         raise ValueError("Pack exceeds the supported size limit.")
+    pack_directory(root, create=True)
     target = pack_path(root, pack.id)
     publish(target, data, replace=replace)
     return target

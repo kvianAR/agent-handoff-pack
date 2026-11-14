@@ -70,3 +70,13 @@ def test_symlink_is_uncertain_without_reading_target(repo):
     pack = create_pack(repo, "Goal")
     assert next(f for f in pack.snapshot.files if f.path == "link.py").sha256 is None
     assert validate_pack(repo, pack)["stale"]
+
+
+def test_read_operations_do_not_create_storage_and_mode_changes_are_detected(repo):
+    from handoff.store import list_packs
+
+    assert list_packs(repo) == []
+    assert not (repo / ".handoff").exists()
+    pack = create_pack(repo, "Goal")
+    (repo / "auth.py").chmod(0o755)
+    assert validate_pack(repo, pack)["stale"]

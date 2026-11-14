@@ -4,7 +4,7 @@ The server uses the official Python MCP SDK and stdio transport. Start it with
 `handoff serve --repo /absolute/path/to/target-repository`.
 The repository is resolved at startup. Tool inputs cannot select another repository.
 
-Four read-only tools are available at this checkpoint.
+Five read-only tools are available.
 
 | Tool | Result |
 | --- | --- |
@@ -12,6 +12,7 @@ Four read-only tools are available at this checkpoint.
 | `get_handoff` | Briefing, evidence IDs and live drift report |
 | `validate_handoff` | File changes, stale evidence and affected claims |
 | `get_evidence` | One observation and its current freshness |
+| `get_context` | Query-ranked claims and evidence within a character budget |
 
 The `handoff://{pack_id}/briefing` resource serves readable context and current validation.
 `continue_handoff` prepares a prompt containing the same briefing. Both accept `latest`.

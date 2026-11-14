@@ -18,7 +18,10 @@ def snapshot_digest(snapshot: Snapshot) -> str:
 
 def git(root: Path, *args: str, check: bool = True) -> subprocess.CompletedProcess:
     return subprocess.run(
-        ["git", "-C", str(root), *args], capture_output=True, check=check, timeout=30
+        ["git", "-c", "core.fsmonitor=false", "-C", str(root), *args],
+        capture_output=True,
+        check=check,
+        timeout=30,
     )
 
 
@@ -55,11 +58,20 @@ def file_state(root: Path, name: str) -> FileState:
     if not path.is_file():
         return FileState(path=name, state="unreadable")
     try:
+        before = path.stat()
         digest = hashlib.sha256()
         with path.open("rb") as handle:
             for block in iter(lambda: handle.read(65536), b""):
                 digest.update(block)
-        return FileState(path=name, sha256=digest.hexdigest())
+        after = path.stat()
+        if (before.st_ino, before.st_mtime_ns, before.st_size, before.st_mode) != (
+            after.st_ino,
+            after.st_mtime_ns,
+            after.st_size,
+            after.st_mode,
+        ):
+            return FileState(path=name, state="unstable")
+        return FileState(path=name, sha256=digest.hexdigest(), mode=after.st_mode & 0o777)
     except OSError:
         return FileState(path=name, state="unreadable")
 

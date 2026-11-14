@@ -19,7 +19,8 @@ class Model(BaseModel):
 class FileState(Model):
     path: str
     sha256: str | None = None
-    state: Literal["present", "deleted", "symlink", "unreadable"] = "present"
+    state: Literal["present", "deleted", "symlink", "unreadable", "unstable"] = "present"
+    mode: int | None = None
 
     @field_validator("path")
     @classmethod
@@ -111,9 +112,16 @@ class Pack(Model):
 
     @model_validator(mode="after")
     def check_links(self) -> "Pack":
+        file_paths = [file.path for file in self.snapshot.files]
+        if len(file_paths) != len(set(file_paths)):
+            raise ValueError("duplicate snapshot paths")
         ids = [item.id for item in self.evidence]
         if len(ids) != len(set(ids)):
             raise ValueError("duplicate evidence IDs")
+        if self.session and not any(
+            e.id == "session-input" and e.kind == "user" for e in self.evidence
+        ):
+            raise ValueError("session notes require their original input evidence")
         if self.briefing:
             for claim in self.briefing.claims:
                 if not set(claim.evidence_ids).issubset(ids):

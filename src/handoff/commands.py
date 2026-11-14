@@ -14,7 +14,7 @@ from handoff.store import MAX_PACK_BYTES, pack_directory, publish
 
 
 def directory(root: Path) -> Path:
-    pack_directory(root)
+    pack_directory(root, create=True)
     folder = root / ".handoff" / "commands"
     if folder.is_symlink():
         raise ValueError("Command storage must not be a symbolic link.")
