@@ -50,6 +50,28 @@ class Evidence(Model):
     exit_code: int | None = None
     output: str = ""
     observed_at: str = Field(default_factory=now)
+    repository_digest: str | None = None
+    workspace_changed: bool = False
+
+
+class Decision(Model):
+    choice: str = Field(min_length=1)
+    reason: str = Field(min_length=1)
+    alternatives: list[str] = Field(default_factory=list)
+
+
+class SessionInput(Model):
+    completed: list[str] = Field(default_factory=list)
+    observations: list[str] = Field(default_factory=list)
+    decisions: list[Decision] = Field(default_factory=list)
+    pending: list[str] = Field(default_factory=list)
+    references: list[str] = Field(default_factory=list)
+    transcript: str = Field(default="", max_length=100_000)
+
+    @field_validator("references")
+    @classmethod
+    def safe_references(cls, values: list[str]) -> list[str]:
+        return [FileState(path=value).path for value in values]
 
 
 class Claim(Model):
@@ -79,6 +101,7 @@ class Pack(Model):
     briefing: Briefing | None = None
     review: Literal["draft", "approved", "rejected"] = "draft"
     reviewed_at: str | None = None
+    session: SessionInput | None = None
 
     @model_validator(mode="after")
     def check_links(self) -> "Pack":

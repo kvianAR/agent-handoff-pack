@@ -1,0 +1,14 @@
+{
+  "completed": ["Added expiry validation to the session helper"],
+  "observations": ["Expired sessions can still access the profile endpoint"],
+  "decisions": [
+    {
+      "choice": "Read session timeout from application configuration",
+      "reason": "Keep session policy consistent across endpoints",
+      "alternatives": ["Hard-code timeout in each endpoint"]
+    }
+  ],
+  "pending": ["Inspect the authentication dependency used by the profile endpoint"],
+  "references": [],
+  "transcript": ""
+}

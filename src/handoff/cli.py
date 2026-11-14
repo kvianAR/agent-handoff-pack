@@ -10,6 +10,7 @@ from handoff import __version__
 from handoff.git import repository
 from handoff.render import markdown
 from handoff.service import create_pack
+from handoff.session import attach_session, read_session
 from handoff.store import list_packs, load, save
 from handoff.validate import validate_pack
 
@@ -21,6 +22,7 @@ def parser() -> argparse.ArgumentParser:
     create = commands.add_parser("create", help="Capture a repository handoff")
     create.add_argument("--goal", required=True)
     create.add_argument("--accept", action="append", default=[])
+    create.add_argument("--session", type=Path, help="Structured session JSON export")
     show = commands.add_parser("show", help="Read a saved pack")
     show.add_argument("pack_id", nargs="?", default="latest")
     show.add_argument("--format", choices=["json", "markdown"], default="markdown")
@@ -36,6 +38,8 @@ def execute(args: argparse.Namespace) -> int:
     root = repository(args.repo)
     if args.command == "create":
         pack = create_pack(root, args.goal, args.accept)
+        if args.session:
+            pack = attach_session(pack, read_session(args.session))
         path = save(root, pack)
         print(json.dumps({"id": pack.id, "path": str(path)}))
     elif args.command == "show":

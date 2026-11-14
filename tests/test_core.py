@@ -32,9 +32,9 @@ def test_cli_round_trip_and_stale_exit_code(repo):
     )
     assert result.returncode == 0, result.stderr
     args = ["handoff", "validate", "--repo", str(repo)]
-    assert subprocess.run(args, capture_output=True).returncode == 0
+    assert subprocess.run(args, check=False, capture_output=True).returncode == 0
     (repo / "auth.py").write_text("changed")
-    assert subprocess.run(args, capture_output=True).returncode == 1
+    assert subprocess.run(args, check=False, capture_output=True).returncode == 1
 
 
 def test_schema_requires_valid_evidence_and_safe_paths(repo):
