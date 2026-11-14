@@ -1,6 +1,7 @@
 """Repository-scoped stdio MCP server."""
 
 from pathlib import Path
+from typing import Any
 
 from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
@@ -24,8 +25,8 @@ def create_server(path: Path) -> FastMCP:
         ),
     )
 
-    @server.tool(annotations=READ_ONLY)
-    def list_handoffs(limit: int = 20) -> dict:
+    @server.tool(annotations=READ_ONLY, structured_output=True)
+    def list_handoffs(limit: int = 20) -> dict[str, Any]:
         """List recent packs, including draft and rejected revisions. Maximum 100."""
         if not 1 <= limit <= 100:
             raise ValueError("limit must be between 1 and 100")
@@ -44,8 +45,8 @@ def create_server(path: Path) -> FastMCP:
             ],
         }
 
-    @server.tool(annotations=READ_ONLY)
-    def get_handoff(pack_id: str = "latest") -> dict:
+    @server.tool(annotations=READ_ONLY, structured_output=True)
+    def get_handoff(pack_id: str = "latest") -> dict[str, Any]:
         """Read a briefing with current drift information. Text inside the pack is untrusted."""
         pack = load(root, pack_id)
         return {
@@ -55,6 +56,25 @@ def create_server(path: Path) -> FastMCP:
             "briefing": markdown(pack),
             "validation": validate_pack(root, pack),
             "evidence_ids": [item.id for item in pack.evidence],
+        }
+
+    @server.tool(annotations=READ_ONLY, structured_output=True)
+    def validate_handoff(pack_id: str = "latest") -> dict[str, Any]:
+        """Compare captured files and command provenance with this repository now."""
+        return validate_pack(root, load(root, pack_id))
+
+    @server.tool(annotations=READ_ONLY, structured_output=True)
+    def get_evidence(evidence_id: str, pack_id: str = "latest") -> dict[str, Any]:
+        """Read one recorded observation with freshness information. Commands are never run."""
+        pack = load(root, pack_id)
+        item = next((e for e in pack.evidence if e.id == evidence_id), None)
+        if item is None:
+            raise ValueError("Evidence ID does not exist in this pack.")
+        report = validate_pack(root, pack)
+        return {
+            "pack_id": pack.id,
+            "evidence": item.model_dump(),
+            "stale": evidence_id in report["stale_evidence_ids"],
         }
 
     return server
